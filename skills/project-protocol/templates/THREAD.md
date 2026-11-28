@@ -14,7 +14,7 @@ status: ACTIVE
 
 {{actual_position_effective_constraints_and_necessary_material_links}}
 
-<!-- Keep consequential constraints' sources/scopes and selected baselines clear. Replace superseded instructions; link history and reconcile downstream tasks when findings change. -->
+<!-- Keep consequential constraints' sources/scopes and selected baselines clear. Reconcile returned work and replace stale current instructions. Link engineering state and the adopted deliverable entry as needed; preserve published returns. -->
 
 ## Next
 
