@@ -1,14 +1,35 @@
 # Project Protocol
 
-[简体中文](README.zh-CN.md) · [Skill instructions](skills/project-protocol/SKILL.md) · Version **0.8.1**
+[简体中文](README.zh-CN.md) · [Skill instructions](skills/project-protocol/SKILL.md) · Version **1.3.0**
 
 An **Agent Skill** for keeping engineering work recoverable across agents and sessions. Maintain a small amount of project context, resume current work, and exchange execution handoffs with durable results.
 
 Use it for project continuity, session recovery, agent handoffs, and ongoing engineering work. Ordinary questions and bounded edits need no protocol records.
 
-## What's changed in 0.8.1
+## What's new in 1.3.0
 
-0.8.1 tightens unattended execution and continuity hygiene:
+1.3.0 makes project state recoverable without silently migrating legacy records:
+
+- **Explicit lifecycle semantics.** Project and Thread statuses are `ACTIVE`,
+  `PAUSED` or `CLOSED`; units and handoff outcomes are `DONE` or `PARTIAL`.
+  `BLOCKED` is retired for new records.
+- **Legacy compatibility.** Records from 0.3–1.2.2 keep their IDs, paths and
+  content. Legacy `DONE`/`STOPPED` Thread states are interpreted as `CLOSED` only
+  when their older provenance is established; unknown provenance is not invented.
+- **Strict, read-only validation.** `protocol_check.py` checks record structure,
+  status, IDs, links and derived indexes, and reports malformed input rather than
+  silently skipping it.
+- **Clearer work boundaries.** The protocol separates project background, active
+  Threads, bounded units, execution handoffs and their returns; archives remain
+  read-only history, and extensions remain opt-in.
+
+The installable package is synchronized to the 1.3.0 source under
+`skills/project-protocol/`. The four standalone record templates from 0.8.1 are no
+longer part of the installed package; see the current [format reference](skills/project-protocol/references/format.md).
+
+## Previous release: 0.8.1
+
+0.8.1 tightened unattended execution and continuity hygiene:
 
 - **Unattended execution is the default for an execution request.** Carry authorized work through to the requested result. Before asking, check the current request, applicable project rules and earlier decisions. A choice limited to a finished assignment expires with that scope; an ongoing restriction or explicit approval point still applies.
 - **Reversible alternatives.** If a tool is unavailable or an input is incomplete, use an authorized alternative that meets the same requirement. Keep independent work moving; if nothing can proceed, save the actual outputs, the blocker and the next resumable step. User silence grants no new authority.
@@ -19,11 +40,20 @@ Use it for project continuity, session recovery, agent handoffs, and ongoing eng
 - **Two-digit IDs.** New Thread and Handoff IDs use `TH-01` / `HO-01` style; ended Threads archive to `.project/archive/<thread-id>/`. Existing 0.3–0.8 records can keep their content and IDs in 0.8.1.
 - **Constraint provenance.** Constraints that change direction or block execution retain their source (user requirement, external requirement, project choice, tool limitation or unknown fact) and scope. Recommendations and examples do not create new mandatory gates.
 
-The installable skill still contains ten files. `SKILL.md`, `references/format.md` and five templates were updated for 0.8.1; `references/quota.md`, `references/workbuddy.md` and `agents/openai.yaml` are unchanged from 0.7.
+The 0.8.1 skill remains available in repository history. Its release updated
+`SKILL.md`, `references/format.md` and five templates; `references/quota.md`,
+`references/workbuddy.md` and `agents/openai.yaml` were unchanged from 0.7.
 
-## Upgrading from 0.7
+## Upgrading from 0.8.1 or earlier
 
-Installing the skill does not initialize or migrate projects. For an authorized upgrade, retain a recoverable snapshot of the old instance, preserve useful identity and work, then declare `version: '0.8.1'` in `.project/project.yaml`. Existing 0.3–0.8 records can keep their content and IDs; archive ended Threads without rewriting old receipts. The 0.7 skill remains recoverable from this repository's history (commit `531105b72d8966ec508ad67a346068cf2e8d76c2`).
+Installing the skill does not initialize or migrate projects. For an authorized
+upgrade, retain a recoverable snapshot, preserve existing IDs, paths, statuses and
+receipts, then declare `version: '1.3.0'` in `.project/project.yaml`. Records from
+0.3–1.2.2 remain readable. Interpret `DONE` or `STOPPED` as `CLOSED` only when the
+legacy source is established (or the record is archived); keep legacy `BLOCKED`
+readable without using it for new records. Never invent `written_under` to resolve
+unknown provenance. The 0.8.1 skill remains recoverable from this repository's
+history (commit `6025a969b1f3b96324efc9c771979510da814341`).
 
 ## Install
 
@@ -41,7 +71,7 @@ In Codex, you can instead ask its built-in skill installer:
 $skill-installer install https://github.com/popover1917/project-protocol/tree/main/skills/project-protocol
 ```
 
-For manual installation, clone this repository and copy **only** `skills/project-protocol/` into your agent's skills directory as `project-protocol/`. Keep its `references/`, `templates/`, and `agents/` directories together with `SKILL.md`.
+For manual installation, clone this repository and copy **only** `skills/project-protocol/` into your agent's skills directory as `project-protocol/`. Keep all of its subdirectories (`agents/`, `extensions/`, `references/`, `scripts/` and `templates/`) together with `SKILL.md`.
 
 Installing the skill does not initialize or migrate existing projects. Ask the agent to do that explicitly when needed.
 
@@ -87,20 +117,28 @@ Arrange one scoped recovery wake only when a real scheduling tool is available a
 ```text
 skills/project-protocol/
 ├── SKILL.md
-├── agents/openai.yaml
+├── agents/
+│   └── openai.yaml
+├── extensions/
+│   ├── quota/
+│   │   ├── EXTENSION.md
+│   │   └── quota_check.py
+│   └── workbuddy/EXTENSION.md
 ├── references/
 │   ├── format.md
 │   ├── quota.md
 │   └── workbuddy.md
-└── templates/
-    ├── AGENTS.bootstrap.md
-    ├── COMPLETION.md
-    ├── HANDOFF.md
-    ├── PROJECT.md
-    └── THREAD.md
+├── scripts/
+│   └── protocol_check.py
+└── templates/AGENTS.bootstrap.md
 ```
 
-The installable skill contains ten files. It uses the `SKILL.md` Agent Skills format and includes Codex UI metadata. This repository publishes the 0.8.1 skill and installation documentation. Publication checks cover file readback and byte-level blob SHA verification; behavioral tests, installation trials, and fresh-agent validation have not been run.
+The installable skill contains ten files: `SKILL.md`, Codex UI metadata, two
+optional extensions, three references, the read-only checker, and the AGENTS
+bootstrap pointer. It uses the `SKILL.md` Agent Skills format. The 1.3.0 source
+package is published here with English and Chinese installation documentation.
+Publication verification records exact file identity and SHA-256 checks; no
+interactive installation or fresh-agent trial is claimed.
 
 ## Discovery
 
